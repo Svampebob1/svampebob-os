@@ -81,3 +81,24 @@ modules:
         - yq
         - zsh
         - zsh-autosuggestions
+        - bolt
+        - dconf-editor
+        - dmidecode
+        - fortune-mod
+        - gnome-clocks
+        - gnome-disk-utility
+        - gparted
+        - iftop
+        - iotop
+        - mpv
+        - nmap
+        - nvtop
+        - pandoc
+        - okular
+        - samba
+        - screen
+        - speech-dispatcher
+        - speech-dispatcher-espeak-ng
+        - telnet
+        - vorta
+        - wireshark
