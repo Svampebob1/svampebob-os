@@ -17,7 +17,14 @@ modules:
           - com.usebottles.bottles
           - io.github.alainm23.planify
           - io.missioncenter.MissionCenter
+          - md.obsidian.Obsidian
           - net.davidotek.pupgui2
           - org.jellyfin.JellyfinDesktop
           - org.signal.Signal
           - xyz.z3ntu.razergenie
+          - org.audacityteam.Audacity
+          - org.bleachbit.BleachBit
+          - org.gimp.GIMP
+          - com.obsproject.Studio
+          - org.remmina.Remmina
+          - org.qbittorrent.qBittorrent
