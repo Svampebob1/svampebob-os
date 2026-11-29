@@ -1,2 +1,3 @@
+cp $HOME/Dotfiles/Packagelists/*.yml $HOME/Gitprojects/svampebob-os/recipes/Packagelists
 bluebuild validate recipes/recipe-bluefin.yml  || { echo "Validering feilet!"; exit 2; }
 bluebuild validate recipes/recipe-bazzite.yml  || { echo "Validering feilet!"; exit 2; }

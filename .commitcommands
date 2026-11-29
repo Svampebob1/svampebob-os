@@ -1,2 +1,0 @@
-#!/bin/bash
-cp $HOME/Dotfiles/Packagelists/*.yml $HOME/Gitprojects/svampebob-os/recipes/Packagelists
