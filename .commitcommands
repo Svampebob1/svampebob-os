@@ -1,1 +1,2 @@
-git subtree pull --prefix=recipes/Packagelists https://git.pludge.com/HonestMonk/Packagelists.git main --squash -m "Sync packagelists"
+#!/bin/bash
+cp $HOME/Dotfiles/Packagelists/* $HOME/Gitprojects/svampebob-os/recipes/Packagelists

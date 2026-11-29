@@ -14,18 +14,22 @@ modules:
         - alacritty
         - bash-completion
         - blueman
+        - bolt
         - brightnessctl
         - btop
         - cifs-utils
         - cliphist
         - cryptsetup
         - curl
+        - dconf-editor
+        - dmidecode
         - duf
         - emacs
         - eza
         - fastfetch
         - flatpak
         - foot
+        - fortune-mod
         - fprintd
         - fprintd-pam
         - fzf
@@ -33,22 +37,33 @@ modules:
         - gcr
         - git
         - gnome-calendar
+        - gnome-clocks
+        - gnome-disk-utility
         - gnome-keyring
         - gnome-keyring-pam
+        - gparted
         - grim
         - grimshot
         - gtklock
         - htop
+        - iftop
+        - iotop
         - jq
         - kitty
         - libnotify
         - lisgd
+        - lxpolkit
         - lxqt-policykit
+        - mpv
         - neovim
         - network-manager-applet
         - nextcloud-client
         - nm-connection-editor
+        - nmap
+        - nvtop
+        - okular
         - openssh-server
+        - pandoc
         - papirus-icon-theme
         - pavucontrol
         - playerctl
@@ -59,17 +74,24 @@ modules:
         - ripgrep
         - rofi
         - rsync
+        - samba
+        - screen
         - seahorse
         - slurp
+        - speech-dispatcher
+        - speech-dispatcher-espeak-ng
         - sshfs
         - swappy
         - sway
         - swayidle
         - syncthing
+        - telnet
         - tmux
+        - vorta
         - waybar
         - wget
         - wireguard-tools
+        - wireshark
         - wl-clipboard
         - wlsunset
         - wtype
@@ -81,24 +103,3 @@ modules:
         - yq
         - zsh
         - zsh-autosuggestions
-        - bolt
-        - dconf-editor
-        - dmidecode
-        - fortune-mod
-        - gnome-clocks
-        - gnome-disk-utility
-        - gparted
-        - iftop
-        - iotop
-        - mpv
-        - nmap
-        - nvtop
-        - pandoc
-        - okular
-        - samba
-        - screen
-        - speech-dispatcher
-        - speech-dispatcher-espeak-ng
-        - telnet
-        - vorta
-        - wireshark
