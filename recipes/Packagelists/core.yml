@@ -12,6 +12,7 @@ modules:
         - acpi
         - acpid
         - alacritty
+        - ansible
         - bash-completion
         - blueman
         - bolt
@@ -77,6 +78,7 @@ modules:
         - samba
         - screen
         - seahorse
+        - shellcheck
         - slurp
         - speech-dispatcher
         - speech-dispatcher-espeak-ng
