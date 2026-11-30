@@ -50,6 +50,7 @@ modules:
         - iftop
         - iotop
         - jq
+        - kernel-tools
         - kitty
         - libnotify
         - lisgd

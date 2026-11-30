@@ -3,7 +3,7 @@
 modules:
   - type: default-flatpaks
     configurations:
-      - notify: true 
+      - notify: true
         scope: user
         install:
           - com.brave.Browser
@@ -19,12 +19,12 @@ modules:
           - io.missioncenter.MissionCenter
           - md.obsidian.Obsidian
           - net.davidotek.pupgui2
-          - org.jellyfin.JellyfinDesktop
-          - org.signal.Signal
-          - xyz.z3ntu.razergenie
           - org.audacityteam.Audacity
           - org.bleachbit.BleachBit
           - org.gimp.GIMP
-          - com.obsproject.Studio
-          - org.remmina.Remmina
+          - org.jellyfin.JellyfinDesktop
+          - org.libreoffice.LibreOffice
           - org.qbittorrent.qBittorrent
+          - org.remmina.Remmina
+          - org.signal.Signal
+          - xyz.z3ntu.razergenie
