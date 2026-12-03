@@ -69,6 +69,7 @@ modules:
         - papirus-icon-theme
         - pavucontrol
         - playerctl
+        - podman-compose
         - pulseaudio-utils
         - python3-dbus
         - python3-i3ipc
@@ -87,7 +88,6 @@ modules:
         - swappy
         - sway
         - swayidle
-        - syncthing
         - telnet
         - tmux
         - vorta
