@@ -23,6 +23,7 @@ modules:
         - cryptsetup
         - curl
         - dconf-editor
+        - dex-autostart
         - dmidecode
         - duf
         - emacs
@@ -47,6 +48,8 @@ modules:
         - grimshot
         - gtklock
         - htop
+        - hunspell
+        - hunspell-nb
         - iftop
         - iotop
         - jq
