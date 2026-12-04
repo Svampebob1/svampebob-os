@@ -29,6 +29,7 @@ modules:
         - emacs
         - eza
         - fastfetch
+        - fd-find
         - flatpak
         - foot
         - fortune-mod
