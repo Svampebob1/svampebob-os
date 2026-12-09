@@ -77,7 +77,6 @@ modules:
         - pulseaudio-utils
         - python3-dbus
         - python3-i3ipc
-        - rbw
         - rclone
         - ripgrep
         - rofi
