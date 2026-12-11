@@ -7,7 +7,14 @@ set -euo pipefail
 # Gjør det eksplisitt og likt i alle miljøer.
 export HOME="${HOME:-/root}"
 
-version="1.43.1"
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=squeekboard-release.env
+source "${script_dir}/squeekboard-release.env"
+
+: "${SQUEEKBOARD_VERSION:?SQUEEKBOARD_VERSION mangler i squeekboard-release.env}"
+: "${SQUEEKBOARD_SHA512:?SQUEEKBOARD_SHA512 mangler i squeekboard-release.env}"
+
+version="${SQUEEKBOARD_VERSION}"
 revision="1.svampebob1"
 
 dnf install -y \
@@ -27,7 +34,8 @@ curl -fL \
     "https://gitlab.gnome.org/World/Phosh/squeekboard/-/archive/v${version}/squeekboard-v${version}.tar.bz2" \
     -o "${topdir}/SOURCES/squeekboard-v${version}.tar.bz2"
 
-echo '7fc32d518af9a204f9ff3597ce9f728c7d981868ddc84e55477bc847c7dfab3771c453a5bcf9f1f1a5d767a57e1e3509e841903bc9653321d6dfe264f3a02300' \
+printf '%s  %s\n' \
+    "$SQUEEKBOARD_SHA512" \
     "${topdir}/SOURCES/squeekboard-v${version}.tar.bz2" |
     sha512sum -c -
 
