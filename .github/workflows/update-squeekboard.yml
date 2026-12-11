@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Hent repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           # Oppdateringer skal alltid baseres på main, også ved manuell kjøring.
           ref: main
