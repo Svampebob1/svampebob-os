@@ -15,8 +15,20 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
   cancel-in-progress: true
 jobs:
-  # JOB 1: Kjører kompileringen og lager RPM-en
+  # JOB 0: Kontrollerer hjelpescriptene før noe bygg starter.
+  test-scripts:
+    name: Test shell scripts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Hent repository
+        uses: actions/checkout@v6
+
+      - name: Kjør scripttester
+        run: bash tests/squeekboard-scripts-test.sh
+
+  # JOB 1: Kjører kompileringen og lager RPM-en.
   build-squeekboard:
+    needs: test-scripts
     runs-on: ubuntu-latest
     container:
       image: registry.fedoraproject.org/fedora:45
@@ -25,8 +37,84 @@ jobs:
       - name: Hent repository
         uses: actions/checkout@v6
 
+      - name: Gjenopprett bufret Squeekboard-RPM
+        id: rpm-cache
+        if: ${{ github.event_name != 'pull_request' }}
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/rpms/squeekboard-custom.rpm
+          key: ${{ runner.os }}-${{ runner.arch }}-squeekboard-${{ hashFiles('.github/scripts/build-squeekboard-rpm.sh', '.github/scripts/squeekboard-release.env', '.github/workflows/build.yml') }}
+
+      - name: Kontroller bufret Squeekboard-RPM
+        if: ${{ steps.rpm-cache.outputs.cache-hit == 'true' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! bash .github/scripts/verify-squeekboard-rpm.sh /tmp/rpms/squeekboard-custom.rpm; then
+            rm -f /tmp/rpms/squeekboard-custom.rpm
+            echo "::error::Den bufrende Squeekboard-RPM-en er ugyldig. Slett cachen for denne workflowen og kjør på nytt."
+            exit 1
+          fi
+
       - name: Kompiler squeekboard og lag RPM
+        id: compile
+        if: ${{ github.event_name == 'pull_request' || steps.rpm-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: ${{ github.event_name != 'pull_request' }}
         run: bash .github/scripts/build-squeekboard-rpm.sh
+
+      - name: Bruk lokal reserve-RPM
+        if: ${{ github.event_name != 'pull_request' && steps.compile.outcome == 'failure' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          reserve="files/packages/squeekboard-custom.rpm"
+          metadata="$(bash .github/scripts/verify-squeekboard-rpm.sh "$reserve")"
+          mkdir -p /tmp/rpms
+          cp -- "$reserve" /tmp/rpms/squeekboard-custom.rpm
+          echo "::warning::Squeekboard-kompileringen feilet. Bruker lokal reserve-RPM: ${metadata}"
+          {
+            echo "### Squeekboard: lokal reserve brukt"
+            echo ""
+            echo "Kompileringen feilet, så den forhåndsbygde reserve-RPM-en ble brukt."
+            echo ""
+            echo "- Pakke: \`${metadata}\`"
+          } >>"$GITHUB_STEP_SUMMARY"
+
+      - name: Lagre fersk Squeekboard-RPM i cache
+        if: ${{ github.event_name != 'pull_request' && steps.compile.outcome == 'success' && steps.rpm-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/rpms/squeekboard-custom.rpm
+          key: ${{ runner.os }}-${{ runner.arch }}-squeekboard-${{ hashFiles('.github/scripts/build-squeekboard-rpm.sh', '.github/scripts/squeekboard-release.env', '.github/workflows/build.yml') }}
+
+      - name: Kontroller og rapporter valgt RPM
+        env:
+          COMPILE_OUTCOME: ${{ steps.compile.outcome }}
+          CACHE_HIT: ${{ steps.rpm-cache.outputs.cache-hit }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          metadata="$(bash .github/scripts/verify-squeekboard-rpm.sh /tmp/rpms/squeekboard-custom.rpm)"
+
+          if [[ "$COMPILE_OUTCOME" == "success" ]]; then
+            source="compiled"
+          elif [[ "$COMPILE_OUTCOME" == "failure" ]]; then
+            source="fallback"
+          elif [[ "$CACHE_HIT" == "true" ]]; then
+            source="cached"
+          else
+            echo "::error::Fant ikke ut om Squeekboard-RPM-en ble kompilert, bufret eller hentet fra reserve."
+            exit 1
+          fi
+
+          {
+            echo "### Squeekboard RPM"
+            echo ""
+            echo "- Kilde: \`${source}\`"
+            echo "- Pakke: \`${metadata}\`"
+          } >>"$GITHUB_STEP_SUMMARY"
 
       - name: Lagre RPM som artifact
         uses: actions/upload-artifact@v4
@@ -73,7 +161,7 @@ jobs:
           registry_token: ${{ github.token }}
           pr_event_number: ${{ github.event.number }}
 
-          # enabled by default, disable if your image is small and you want faster builds
+          # enabled by default, disable if your image is small and want faster builds
           maximize_build_space: true
           # Behold vår eksisterende checkout og den nedlastede RPM-en.
           skip_checkout: true

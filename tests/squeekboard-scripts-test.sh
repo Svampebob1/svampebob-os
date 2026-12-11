@@ -20,6 +20,7 @@ tests=(
     test_updater_never_downgrades
     test_updater_rejects_invalid_archive
     test_updater_ignores_non_numeric_tags
+    test_build_workflow_has_cache_safety_conditions
 )
 failures=0
 last_output=""
@@ -217,6 +218,17 @@ test_updater_ignores_non_numeric_tags() {
     assert_file_contains "$release_file" 'SQUEEKBOARD_VERSION="1.43.1"'
     assert_file_contains "$github_output" 'changed=false'
     assert_file_missing "$tmp/PWNED"
+    assert_file_missing "$repo_root/PWNED"
+}
+
+test_build_workflow_has_cache_safety_conditions() {
+    local workflow=.github/workflows/build.yml
+    assert_file_contains "$workflow" 'test-scripts:'
+    assert_file_contains "$workflow" 'bash tests/squeekboard-scripts-test.sh'
+    assert_file_contains "$workflow" 'continue-on-error: ${{ github.event_name != '"'"'pull_request'"'"' }}'
+    assert_file_contains "$workflow" 'github.event_name != '"'"'pull_request'"'"' && steps.compile.outcome == '"'"'failure'"'"''
+    assert_file_contains "$workflow" 'actions/cache/save@v4'
+    assert_file_contains "$workflow" 'github.event_name != '"'"'pull_request'"'"' && steps.compile.outcome == '"'"'success'"'"' && steps.rpm-cache.outputs.cache-hit != '"'"'true'"'"''
 }
 
 original_path="$PATH"
