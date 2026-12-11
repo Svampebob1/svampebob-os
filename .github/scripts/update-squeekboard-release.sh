@@ -76,6 +76,7 @@ new_sha512="$(sha512sum "$archive" | awk '{print $1}')"
     fail "Ugyldig SHA512 beregnet for ${archive_url}"
 
 updated_file="$(mktemp "${release_file}.XXXXXX")"
+chmod 0644 "$updated_file"
 version_count=0
 sha_count=0
 

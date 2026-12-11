@@ -90,6 +90,17 @@ assert_file_missing() {
     fi
 }
 
+assert_file_mode() {
+    local file="$1"
+    local expected="$2"
+    local actual
+    actual="$(stat -c '%a' "$file")"
+    if [[ "$actual" != "$expected" ]]; then
+        printf '  expected %s to have mode %s, got %s\n' "$file" "$expected" "$actual"
+        return 1
+    fi
+}
+
 assert_file_not_contains() {
     local file="$1"
     local unexpected="$2"
@@ -180,6 +191,7 @@ test_updater_selects_highest_stable_tag() {
     assert_file_contains "$release_file" "SQUEEKBOARD_SHA512=\"$fixture_sha\""
     assert_file_contains "$github_output" 'changed=true'
     assert_file_contains "$github_output" 'version=1.43.2'
+    assert_file_mode "$release_file" 644
 }
 
 test_updater_is_noop_when_current() {
