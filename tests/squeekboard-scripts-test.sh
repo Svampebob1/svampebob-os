@@ -15,13 +15,13 @@ tests=(
     test_valid_rpm_is_accepted
     test_wrong_package_is_rejected
     test_missing_file_is_rejected
+    test_version_comparison
     test_updater_selects_highest_stable_tag
     test_updater_is_noop_when_current
     test_updater_never_downgrades
     test_updater_rejects_invalid_archive
     test_updater_ignores_non_numeric_tags
-    test_build_workflow_has_cache_safety_conditions
-    test_update_workflow_has_safe_pr_conditions
+    test_workflow_structure_guard
 )
 failures=0
 last_output=""
@@ -177,6 +177,16 @@ test_missing_file_is_rejected() {
     assert_failure bash .github/scripts/verify-squeekboard-rpm.sh "$test_tmp/missing.rpm"
 }
 
+test_version_comparison() {
+    assert_success bash .github/scripts/compare-squeekboard-versions.sh 1.43.1 1.44.0
+    assert_output_contains newer
+    assert_success bash .github/scripts/compare-squeekboard-versions.sh 1.43.1 1.43.1
+    assert_output_contains same
+    assert_success bash .github/scripts/compare-squeekboard-versions.sh 1.44.0 1.43.1
+    assert_output_contains older
+    assert_failure bash .github/scripts/compare-squeekboard-versions.sh 1.44.0 nope
+}
+
 test_updater_selects_highest_stable_tag() {
     init_remote
     create_remote_tag v1.42.0
@@ -243,30 +253,38 @@ test_updater_ignores_non_numeric_tags() {
     assert_file_missing "$repo_root/PWNED"
 }
 
-test_build_workflow_has_cache_safety_conditions() {
-    local workflow=.github/workflows/build.yml
-    assert_file_contains "$workflow" 'test-scripts:'
-    assert_file_contains "$workflow" 'bash tests/squeekboard-scripts-test.sh'
-    assert_file_contains "$workflow" 'continue-on-error: ${{ github.event_name != '"'"'pull_request'"'"' }}'
-    assert_file_contains "$workflow" 'github.event_name != '"'"'pull_request'"'"' && steps.compile.outcome == '"'"'failure'"'"''
-    assert_file_contains "$workflow" 'actions/cache/save@v4'
-    assert_file_contains "$workflow" 'github.event_name != '"'"'pull_request'"'"' && steps.compile.outcome == '"'"'success'"'"' && steps.rpm-cache.outputs.cache-hit != '"'"'true'"'"''
-    assert_file_contains "$workflow" 'branches-ignore:'
-    assert_file_contains "$workflow" 'automation/squeekboard-update'
-}
+test_workflow_structure_guard() {
+    assert_success python3 tests/workflow-safety-test.py
 
-test_update_workflow_has_safe_pr_conditions() {
-    local workflow=.github/workflows/update-squeekboard.yml
-    assert_file_contains "$workflow" 'schedule:'
-    assert_file_contains "$workflow" 'workflow_dispatch:'
-    assert_file_contains "$workflow" 'contents: write'
-    assert_file_contains "$workflow" 'pull-requests: write'
-    assert_file_contains "$workflow" 'automation/squeekboard-update'
-    assert_file_contains "$workflow" 'gh pr create'
-    assert_file_contains "$workflow" 'gh pr edit'
-    assert_file_contains "$workflow" 'secrets.SQUEEKBOARD_UPDATE_TOKEN || github.token'
-    assert_file_not_contains "$workflow" 'git push origin main'
-    assert_file_not_contains "$workflow" 'git push --force origin main'
+    mkdir -p "$test_tmp/repo"
+    cp -a .github "$test_tmp/repo/.github"
+    python3 - "$test_tmp/repo/.github/workflows/build.yml" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text()
+old = "continue-on-error: ${{ github.event_name != 'pull_request' }}"
+if old not in text:
+    raise SystemExit("mutation target not found")
+path.write_text(text.replace(old, "continue-on-error: true", 1))
+PY
+    assert_failure python3 tests/workflow-safety-test.py "$test_tmp/repo"
+
+    mkdir -p "$test_tmp/repo-fallback"
+    cp -a .github "$test_tmp/repo-fallback/.github"
+    python3 - "$test_tmp/repo-fallback/.github/workflows/build.yml" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text()
+old = "if: ${{ github.event_name != 'pull_request' && steps.compile.outcome == 'failure' }}"
+if old not in text:
+    raise SystemExit("fallback mutation target not found")
+path.write_text(text.replace(old, "if: ${{ always() }}", 1))
+PY
+    assert_failure python3 tests/workflow-safety-test.py "$test_tmp/repo-fallback"
 }
 
 original_path="$PATH"

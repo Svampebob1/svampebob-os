@@ -44,13 +44,10 @@ latest_version="$(
 [[ -n "$latest_version" ]] ||
     fail "Fant ingen stabile vMAJOR.MINOR.PATCH-tagger i ${git_url}"
 
-highest_version="$(
-    printf '%s\n%s\n' "$current_version" "$latest_version" |
-        LC_ALL=C sort -V |
-        tail -n 1
-)"
+relation="$(bash "${script_dir}/compare-squeekboard-versions.sh" \
+    "$current_version" "$latest_version")"
 
-if [[ "$latest_version" == "$current_version" || "$highest_version" != "$latest_version" ]]; then
+if [[ "$relation" != "newer" ]]; then
     emit_output changed false
     emit_output version "$current_version"
     echo "Ingen nyere stabil Squeekboard-versjon (gjeldende: ${current_version}, nyeste: ${latest_version})"

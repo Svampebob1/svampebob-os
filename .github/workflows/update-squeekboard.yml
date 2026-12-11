@@ -20,6 +20,9 @@ jobs:
       - name: Hent repository
         uses: actions/checkout@v6
         with:
+          # Oppdateringer skal alltid baseres på main, også ved manuell kjøring.
+          ref: main
+          fetch-depth: 0
           # En valgfri PAT lar PR-CI kjøre automatisk. Med bare github.token
           # må en person med skrivetilgang godkjenne den automatiske kjøringen.
           token: ${{ secrets.SQUEEKBOARD_UPDATE_TOKEN || github.token }}
@@ -40,6 +43,20 @@ jobs:
             echo "- Ingen nyere stabil upstream-release ble funnet."
           } >>"$GITHUB_STEP_SUMMARY"
 
+      - name: Lukk utdatert oppdaterings-PR
+        if: ${{ steps.update.outputs.changed != 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.SQUEEKBOARD_UPDATE_TOKEN || github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch="automation/squeekboard-update"
+          pr_number="$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')"
+          if [[ -n "$pr_number" ]]; then
+            gh pr close "$pr_number" \
+              --comment "Lukket automatisk fordi main allerede inneholder denne eller en nyere Squeekboard-versjon."
+          fi
+
       - name: Opprett eller oppdater oppdaterings-PR
         if: ${{ steps.update.outputs.changed == 'true' }}
         env:
@@ -51,9 +68,34 @@ jobs:
           branch="automation/squeekboard-update"
           release_file=".github/scripts/squeekboard-release.env"
 
+          git fetch --no-tags origin main
+          main_release="$(mktemp)"
+          git show "origin/main:${release_file}" >"$main_release"
+          # shellcheck source=/dev/null
+          source "$main_release"
+          main_version="${SQUEEKBOARD_VERSION:?}"
+          relation="$(bash .github/scripts/compare-squeekboard-versions.sh \
+            "$main_version" "$NEW_VERSION")"
+
+          if [[ "$relation" != "newer" ]]; then
+            pr_number="$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')"
+            if [[ -n "$pr_number" ]]; then
+              gh pr close "$pr_number" \
+                --comment "Lukket automatisk fordi main allerede inneholder denne eller en nyere Squeekboard-versjon."
+            fi
+            {
+              echo "### main er allerede oppdatert"
+              echo ""
+              echo "- main: \`${main_version}\`"
+              echo "- Valgt upstream-versjon: \`${NEW_VERSION}\`"
+              echo "- Ingen oppdaterings-PR ble opprettet."
+            } >>"$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -C "$branch"
+          git switch -C "$branch" origin/main
           git add "$release_file"
 
           if git diff --cached --quiet; then

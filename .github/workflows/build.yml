@@ -26,6 +26,16 @@ jobs:
       - name: Hent repository
         uses: actions/checkout@v6
 
+      - name: Installer testavhengigheter
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/squeekboard-test-venv"
+          "$RUNNER_TEMP/squeekboard-test-venv/bin/pip" install \
+            --disable-pip-version-check \
+            -r tests/requirements.txt
+          echo "$RUNNER_TEMP/squeekboard-test-venv/bin" >>"$GITHUB_PATH"
+
       - name: Kjør scripttester
         run: bash tests/squeekboard-scripts-test.sh
 

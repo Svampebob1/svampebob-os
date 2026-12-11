@@ -91,6 +91,12 @@ request event provides the single validation build. The update pull request is
 merged manually. After merge, a normal push to `main` compiles and saves a new
 cache entry.
 
+The updater always checks out `main`, even for manual dispatches. Immediately
+before creating the branch, it fetches `origin/main` again and compares its
+pinned version with the selected upstream version. It proceeds only when the
+upstream version is newer; otherwise it closes any stale automation PR instead
+of risking a downgrade. The automation branch is based on `origin/main`.
+
 The workflow uses the optional secret `SQUEEKBOARD_UPDATE_TOKEN` when present,
 falling back to `GITHUB_TOKEN`. A fine-grained PAT in that secret allows PR CI
 to start automatically. With only `GITHUB_TOKEN`, GitHub creates automated
@@ -112,6 +118,8 @@ the workflow run before the PR can be validated.
 
 - Unit-style shell tests cover stable-tag selection, no-change/no-downgrade,
   SHA512 and metadata updates, and RPM validation.
+- A structural YAML test verifies the exact cache/fallback/PR conditions by
+  step ID and name. Mutation tests prove it fails when those conditions regress.
 - `actionlint` validates both workflow files.
 - A live no-op check against the current upstream `v1.43.1` tag must report no
   update.
