@@ -285,6 +285,21 @@ if old not in text:
 path.write_text(text.replace(old, "if: ${{ always() }}", 1))
 PY
     assert_failure python3 tests/workflow-safety-test.py "$test_tmp/repo-fallback"
+
+    mkdir -p "$test_tmp/repo-checkout"
+    cp -a .github "$test_tmp/repo-checkout/.github"
+    python3 - "$test_tmp/repo-checkout/.github/workflows/update-squeekboard.yml" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text()
+old = "          ref: main\n"
+if old not in text:
+    raise SystemExit("checkout ref mutation target not found")
+path.write_text(text.replace(old, "          ref: feature\n", 1))
+PY
+    assert_failure python3 tests/workflow-safety-test.py "$test_tmp/repo-checkout"
 }
 
 original_path="$PATH"
