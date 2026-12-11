@@ -1,0 +1,93 @@
+name: update-squeekboard
+on:
+  schedule:
+    - cron: "17 04 * * *" # check for a new stable release every day
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-squeekboard
+  cancel-in-progress: true
+
+jobs:
+  update:
+    name: Check upstream release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Hent repository
+        uses: actions/checkout@v6
+        with:
+          # En valgfri PAT lar PR-CI kjøre automatisk. Med bare github.token
+          # må en person med skrivetilgang godkjenne den automatiske kjøringen.
+          token: ${{ secrets.SQUEEKBOARD_UPDATE_TOKEN || github.token }}
+
+      - name: Se etter ny Squeekboard-versjon
+        id: update
+        run: bash .github/scripts/update-squeekboard-release.sh
+
+      - name: Rapporter at versjonen er aktuell
+        if: ${{ steps.update.outputs.changed != 'true' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            echo "### Squeekboard er allerede oppdatert"
+            echo ""
+            echo "- Versjon: \`${{ steps.update.outputs.version }}\`"
+            echo "- Ingen nyere stabil upstream-release ble funnet."
+          } >>"$GITHUB_STEP_SUMMARY"
+
+      - name: Opprett eller oppdater oppdaterings-PR
+        if: ${{ steps.update.outputs.changed == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.SQUEEKBOARD_UPDATE_TOKEN || github.token }}
+          NEW_VERSION: ${{ steps.update.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch="automation/squeekboard-update"
+          release_file=".github/scripts/squeekboard-release.env"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$branch"
+          git add "$release_file"
+
+          if git diff --cached --quiet; then
+            echo "::error::Oppdateringsscriptet rapporterte endring, men metadatafilen er uendret."
+            exit 1
+          fi
+
+          git commit -m "chore: update squeekboard to ${NEW_VERSION}"
+          git push --force origin "$branch"
+
+          # shellcheck source=/dev/null
+          source "$release_file"
+          body_file="$(mktemp)"
+          cat >"$body_file" <<EOF
+          ## Squeekboard ${NEW_VERSION}
+
+          Denne PR-en ble opprettet automatisk fordi en nyere stabil upstream-release ble oppdaget.
+
+          - Versjon: \`${NEW_VERSION}\`
+          - Kilde: <https://gitlab.gnome.org/World/Phosh/squeekboard/-/tags/v${NEW_VERSION}>
+          - SHA512: \`${SQUEEKBOARD_SHA512}\`
+
+          PR-en må bygges og merges manuelt før versjonen tas i bruk av OS-image-byggene.
+          EOF
+
+          pr_number="$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')"
+          if [[ -n "$pr_number" ]]; then
+            gh pr edit "$pr_number" \
+              --title "chore: update squeekboard to ${NEW_VERSION}" \
+              --body-file "$body_file"
+          else
+            gh pr create \
+              --base main \
+              --head "$branch" \
+              --title "chore: update squeekboard to ${NEW_VERSION}" \
+              --body-file "$body_file"
+          fi

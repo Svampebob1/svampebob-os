@@ -91,6 +91,12 @@ request event provides the single validation build. The update pull request is
 merged manually. After merge, a normal push to `main` compiles and saves a new
 cache entry.
 
+The workflow uses the optional secret `SQUEEKBOARD_UPDATE_TOKEN` when present,
+falling back to `GITHUB_TOKEN`. A fine-grained PAT in that secret allows PR CI
+to start automatically. With only `GITHUB_TOKEN`, GitHub creates automated
+`pull_request` runs in an approval-required state, so a maintainer must approve
+the workflow run before the PR can be validated.
+
 ## Security and failure boundaries
 
 - Update workflow permissions are limited to `contents: write` and

@@ -21,6 +21,7 @@ tests=(
     test_updater_rejects_invalid_archive
     test_updater_ignores_non_numeric_tags
     test_build_workflow_has_cache_safety_conditions
+    test_update_workflow_has_safe_pr_conditions
 )
 failures=0
 last_output=""
@@ -85,6 +86,15 @@ assert_file_missing() {
     local file="$1"
     if [[ -e "$file" ]]; then
         printf '  expected file to be missing: %s\n' "$file"
+        return 1
+    fi
+}
+
+assert_file_not_contains() {
+    local file="$1"
+    local unexpected="$2"
+    if [[ -f "$file" ]] && grep -Fq -- "$unexpected" "$file"; then
+        printf '  expected %s not to contain: %s\n' "$file" "$unexpected"
         return 1
     fi
 }
@@ -229,6 +239,22 @@ test_build_workflow_has_cache_safety_conditions() {
     assert_file_contains "$workflow" 'github.event_name != '"'"'pull_request'"'"' && steps.compile.outcome == '"'"'failure'"'"''
     assert_file_contains "$workflow" 'actions/cache/save@v4'
     assert_file_contains "$workflow" 'github.event_name != '"'"'pull_request'"'"' && steps.compile.outcome == '"'"'success'"'"' && steps.rpm-cache.outputs.cache-hit != '"'"'true'"'"''
+    assert_file_contains "$workflow" 'branches-ignore:'
+    assert_file_contains "$workflow" 'automation/squeekboard-update'
+}
+
+test_update_workflow_has_safe_pr_conditions() {
+    local workflow=.github/workflows/update-squeekboard.yml
+    assert_file_contains "$workflow" 'schedule:'
+    assert_file_contains "$workflow" 'workflow_dispatch:'
+    assert_file_contains "$workflow" 'contents: write'
+    assert_file_contains "$workflow" 'pull-requests: write'
+    assert_file_contains "$workflow" 'automation/squeekboard-update'
+    assert_file_contains "$workflow" 'gh pr create'
+    assert_file_contains "$workflow" 'gh pr edit'
+    assert_file_contains "$workflow" 'secrets.SQUEEKBOARD_UPDATE_TOKEN || github.token'
+    assert_file_not_contains "$workflow" 'git push origin main'
+    assert_file_not_contains "$workflow" 'git push --force origin main'
 }
 
 original_path="$PATH"
