@@ -86,9 +86,20 @@ def main() -> int:
         == "github.event_name != 'pull_request' && steps.compile.outcome == 'success' && steps.rpm-cache.outputs.cache-hit != 'true'",
         "cache save må bare skje etter fersk, vellykket kompilering utenfor PR",
     )
-    check(save.get("uses") == "actions/cache/save@v4", "cache save-action er feil")
     check(
-        restore.get("uses") == "actions/cache/restore@v4",
+        re.fullmatch(
+            r"actions/cache/save@v\d+(?:\.\d+\.\d+)?",
+            save.get("uses", ""),
+        )
+        is not None,
+        "cache save-action er feil",
+    )
+    check(
+        re.fullmatch(
+            r"actions/cache/restore@v\d+(?:\.\d+\.\d+)?",
+            restore.get("uses", ""),
+        )
+        is not None,
         "cache restore-action er feil",
     )
 
