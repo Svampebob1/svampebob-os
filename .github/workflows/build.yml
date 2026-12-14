@@ -54,7 +54,7 @@ jobs:
         id: rpm-cache
         if: ${{ github.event_name != 'pull_request' }}
         continue-on-error: true
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: /tmp/rpms/squeekboard-custom.rpm
           key: ${{ runner.os }}-${{ runner.arch }}-squeekboard-${{ hashFiles('.github/scripts/build-squeekboard-rpm.sh', '.github/scripts/squeekboard-release.env', '.github/workflows/build.yml') }}
@@ -97,7 +97,7 @@ jobs:
       - name: Lagre fersk Squeekboard-RPM i cache
         if: ${{ github.event_name != 'pull_request' && steps.compile.outcome == 'success' && steps.rpm-cache.outputs.cache-hit != 'true' }}
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: /tmp/rpms/squeekboard-custom.rpm
           key: ${{ runner.os }}-${{ runner.arch }}-squeekboard-${{ hashFiles('.github/scripts/build-squeekboard-rpm.sh', '.github/scripts/squeekboard-release.env', '.github/workflows/build.yml') }}
