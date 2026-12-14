@@ -21,6 +21,7 @@ modules:
         - cifs-utils
         - cliphist
         - cryptsetup
+        - cups-browsed
         - curl
         - dconf-editor
         - dex-autostart
@@ -92,6 +93,7 @@ modules:
         - swappy
         - sway
         - swayidle
+        - system-config-printer
         - telnet
         - tmux
         - vorta
