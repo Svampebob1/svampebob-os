@@ -5,3 +5,4 @@ modules:
     install:
       packages:
         - squeekboard-custom.rpm
+        - turboprint-3.01-1.x86_64.rpm # install from files/dnf/ from the image repository
